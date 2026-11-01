@@ -18,6 +18,7 @@ const (
 	EConfigCorrupt    Code = "E_CONFIG_CORRUPT"
 	ENotConfigured    Code = "E_NOT_CONFIGURED"
 	EWatchUnavailable Code = "E_WATCH_UNAVAILABLE"
+	EScanFailed       Code = "E_SCAN_FAILED"
 	EInternal         Code = "E_INTERNAL"
 )
 

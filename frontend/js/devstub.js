@@ -43,7 +43,7 @@ let settings = {
 const ui = { expanded: false, drop: "up", toastOn: false, watching: true };
 
 // layout 三个数必须和 ui.go 的常量一致，否则假环境里看着对、真窗口里就裁字。
-const layout = { pillH: 40, panelH: 340, toastH: 52, pillW: 236, panelW: 360 };
+const layout = { pillH: 40, panelH: 340, toastH: 52, pillW: 266, panelW: 360 };
 
 let todayExists = true;
 let handoffPending = false;
@@ -53,6 +53,17 @@ let owedNotice = "";
 let movesExists = true;
 const MOVES_LOG = "C:\\Users\\you\\AppData\\Roaming\\download2\\moves.jsonl";
 const RUNTIME_LOG = "D:\\dev\\download2\\build\\bin\\download2_log.txt";
+
+// 扫一扫的五种答复，按 main.UI.Scan 的轮换顺序排：开成、复制成、没找到、开不成、复制不成。
+// 后两种是「解出来了但那一步没办成」，真机上要碰上得刻意去占剪贴板，所以桩里直接排进轮次。
+const SCAN_OUTCOMES = [
+  { kind: "url", count: 1, opened: true, copied: false },
+  { kind: "clip", count: 2, opened: false, copied: true },
+  { kind: "none", count: 0, opened: false, copied: false },
+  { kind: "url", count: 1, opened: false, copied: false },
+  { kind: "clip", count: 1, opened: false, copied: false },
+];
+let scanTurn = 0;
 
 const methods = {
   "main.UI.State": () => ok({ settings, ui, layout, status: status(), backend: "stub", version: "dev-stub" }),
@@ -126,6 +137,13 @@ const methods = {
   "main.UI.ClearLog": () => ok({ moves: MOVES_LOG, runtime: RUNTIME_LOG }),
   "main.UI.RelocateSource": () => ok({ sourceDir: SRC }),
   "main.UI.Quit": () => ok(null),
+  // 浏览器里抓不到屏幕，所以这颗只把五种答复轮着发一遍：五条 toast 文案与「识别中」
+  // 那一档都能在纯浏览器里看见。真抓屏、真解码、真开浏览器只能在构建出的 exe 里验。
+  "main.UI.Scan": () => new Promise((resolve) => {
+    const answer = SCAN_OUTCOMES[scanTurn % SCAN_OUTCOMES.length];
+    scanTurn += 1;
+    setTimeout(() => resolve(ok(answer)), 800);
+  }),
 };
 
 // check 照抄 config/validate.go 的码与中文，好在浏览器里把每条错误文案都走一遍。

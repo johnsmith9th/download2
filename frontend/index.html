@@ -147,6 +147,10 @@
             <code class="url">https://github.com/fsnotify/fsnotify</code>
           </li>
           <li>
+            <span class="line"><b>gozxing</b><span class="lic">MIT + Apache-2.0</span></span>
+            <code class="url">https://github.com/makiuchi-d/gozxing</code>
+          </li>
+          <li>
             <span class="line"><b>golang.org/x/sys</b><span class="lic">BSD-3-Clause</span></span>
             <code class="url">https://pkg.go.dev/golang.org/x/sys</code>
           </li>
@@ -176,6 +180,20 @@
       </section>
 
       <section>
+        <h4>Go, linked through gozxing</h4>
+        <ul>
+          <li>
+            <span class="line"><b>golang.org/x/text</b><span class="lic">BSD-3-Clause</span></span>
+            <code class="url">https://pkg.go.dev/golang.org/x/text</code>
+          </li>
+          <li>
+            <span class="line"><b>golang.org/x/xerrors</b><span class="lic">BSD-3-Clause</span></span>
+            <code class="url">https://pkg.go.dev/golang.org/x/xerrors</code>
+          </li>
+        </ul>
+      </section>
+
+      <section>
         <h4>Runtime</h4>
         <ul>
           <li>
@@ -195,7 +213,8 @@
         THIRD_PARTY_NOTICES_OF_DOWNLOAD2.TXT. That file also carries
         github.com/coder/websocket (ISC) and github.com/godbus/dbus/v5
         (BSD-3-Clause): Wails' module graph requires both, no byte of either lands in the Windows
-        binary.</p>
+        binary. gozxing is MIT for its own Go code, and the file that license ships in carries the
+        Apache-2.0 notice of the zxing sources it translates - hence the two identifiers above.</p>
     </div>
   </section>
 
@@ -204,11 +223,28 @@
     <span id="label" class="label">启动中</span>
     <span class="sp"></span>
     <span class="btns">
-      <!-- 三颗里只有这两颗的文字是静态的：暂停那颗跟着状态走（见 renderPill），
-           配置那颗的 title 跟着展开/收起走（见 setMode），都不该被静态重写盖回去。 -->
+      <!-- 四颗里只有这两颗的文字是静态的：暂停那颗跟着状态走（见 renderPill），
+           配置那颗的 title 跟着展开/收起走（见 setMode），都不该被静态重写盖回去。
+           最后一颗「扫一扫」只有图标、没有文字：药丸那一行只有 266 DIP，多一个字
+           就要从状态文字头上抢，而状态文字得留够「识别中」三个字的位置。
+           图标用内联 SVG 而不是图片资源：它只有 15 DIP，跟着 currentColor 换主题。 -->
       <button id="gear" type="button" title="配置（Esc 收起）" data-i18n="btn.config">配置</button>
       <button id="pause" type="button" title="暂停 / 继续">暂停</button>
       <button id="quit" type="button" title="退出" data-i18n="btn.quit" data-i18n-title="btn.quit">退出</button>
+      <button id="scan" type="button" class="icon" title="扫一扫" aria-label="扫一扫"
+              data-i18n-title="btn.scan" data-i18n-aria="btn.scan">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"
+             fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M2 6.5V4a2 2 0 0 1 2-2h2.5M13.5 2H16a2 2 0 0 1 2 2v2.5M18 13.5V16a2 2 0 0 1-2 2h-2.5M6.5 18H4a2 2 0 0 1-2-2v-2.5" />
+          <g fill="currentColor" stroke="none">
+            <rect x="6" y="6" width="2.4" height="2.4" />
+            <rect x="11.6" y="6" width="2.4" height="2.4" />
+            <rect x="8.8" y="8.8" width="2.4" height="2.4" />
+            <rect x="6" y="11.6" width="2.4" height="2.4" />
+            <rect x="11.6" y="11.6" width="2.4" height="2.4" />
+          </g>
+        </svg>
+      </button>
     </span>
   </div>
 </div>

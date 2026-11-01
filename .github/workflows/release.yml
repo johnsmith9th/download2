@@ -60,6 +60,17 @@ jobs:
           go test ./... -count=1 -p 1 -timeout 20m
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Race check
+        shell: pwsh
+        run: |
+          # 单独一步、单独只跑根包：这条查的是「Machine 只许监听循环那一条 goroutine 碰」
+          # 这条口径有没有破口 —— 破口全在 hub 的收尾和刷药丸上（真机那次「搬运做完进程一声不响
+          # 就没了」就是 concurrent map read/write 的 throw，windowsgui 下没 stderr、没事件日志）。
+          # internal/* 那几个包自己不带这种跨线程约定，把它们卷进来只会让 -race 下的真监听用例
+          # 更慢；根包里的 hub 测试同样是真目录真监听，所以超时给足。
+          go test -race ./ -count=1 -timeout 20m
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Resolve version
         id: ver
         shell: pwsh

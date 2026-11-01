@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -27,7 +28,9 @@ import (
 //   - detect.Machine 只在 watch.Runner 的那一条循环 goroutine 上被碰。
 //   - 搬运的 IO 在另一条线程上跑（它可能要复制几 GB），跑完用 Runner.Post 回到循环上改机器状态。
 //   - Runner 没在跑的时候（启动前、暂停中、收摊后）那条循环 goroutine 不存在，
-//     这时直接改机器状态是安全的 —— settle 分两支就是为了这件事。
+//     这时改机器状态合法 —— 但「合法」可以有几个人同时主张：散场那一刻的交接（监听 goroutine
+//     收尾刷的那一次药丸 vs worker 就地补的那一次 MarkDone）由 mmu 排队，见 settle。
+//   - 刷药丸要从别的线程来就走 postStatus：它把这一次刷新投到循环上，而不是在调用方读 map。
 //
 // machine 用 atomic.Pointer 换：改静置阈值要重建它，而重建只发生在监听已停下的时候。
 // 用原子而不是「再加一把锁」，是为了让「循环 goroutine 读、UI 线程换」这件事有一个说得清的先后关系。
@@ -60,6 +63,12 @@ type Hub struct {
 	watchSince time.Time
 
 	machine atomic.Pointer[detect.Machine]
+
+	// mmu 排的是「循环那条 goroutine 已经不在了，但 Machine 还得有人碰」这一段：
+	// settle 的就地那一支，和监听 goroutine 收尾那一次刷药丸。
+	// h.running 一旦被改成 false，任何线程都可以就地改机器状态 —— 单靠「谁在跑」
+	// 已经说不清只有一个读者了，所以在交接那一刻上锁，而不是给整张 map 加锁。
+	mmu sync.Mutex
 
 	queue  chan string
 	closed chan struct{}
@@ -263,9 +272,13 @@ func (h *Hub) Start() error {
 		h.log.Error("监听没起来，界面会显示原因", "err", err)
 		watchErr = err
 	}
-	for _, r := range replays {
-		h.machine.Load().Reclaim(r.Src, r.sample)
-	}
+	// 补删要在循环那条 goroutine 上做：rebuild 已经把监听起来了，这里直接改 Machine
+	// 就是两条线程撕同一张 map（搬运线程那一次崩溃就是这么来的）。
+	h.settle(func() {
+		for _, r := range replays {
+			h.machine.Load().Reclaim(r.Src, r.sample)
+		}
+	})
 	h.wg.Add(1)
 	h.mu.Lock()
 	h.started = true
@@ -276,7 +289,7 @@ func (h *Hub) Start() error {
 	} else if d > 0 {
 		h.log.Info("账本已压缩", "dropped", d)
 	}
-	h.pushStatus("")
+	h.postStatus("")
 	return watchErr
 }
 
@@ -303,7 +316,8 @@ func (h *Hub) rebuild(s config.Settings) error {
 	h.mu.Unlock()
 	// 重建完必须刷一次药丸：h.reason 刚被 startRunnerLocked 改过，
 	// 而 status 是快照不是查询 —— 不推这一次，界面上还挂着上一轮那句「没在监控」。
-	h.pushStatus("")
+	// 走 postStatus 而不是直接推：这一行的调用线程是 UI/命令行，不是刚建好的那条循环。
+	h.postStatus("")
 	return err
 }
 
@@ -319,7 +333,7 @@ func (h *Hub) startRunnerLocked() error {
 		// 「判成完成 → 搬运被拒 → 记一笔失败」，账本里堆的全是注定的失败，
 		// 而文件一个都不会动 —— 那正是首次运行时最该省下的噪音。
 		h.log.Warn("还没配转移目录，暂不开监听")
-		// 这里只记原因、不推状态：调用方（rebuild / SetPaused）末尾都会 pushStatus，
+		// 这里只记原因、不推状态：调用方（rebuild / SetPaused）末尾都会 postStatus，
 		// 两处都推就会有两个先后不一的快照，而那正是「闪一下又变回去」的来源。
 		h.reason = notConfigured
 		return nil
@@ -338,6 +352,7 @@ func (h *Hub) startRunnerLocked() error {
 	h.reason = ""
 	h.log.Info("监听已开", "dir", s.SourceDir, "bufferBytes", r.BufferSize())
 	go func() {
+		defer keepTrace(h.log, "监听循环")
 		err := r.Run(context.Background())
 		switch {
 		case errors.Is(err, watch.ErrStopped):
@@ -353,7 +368,10 @@ func (h *Hub) startRunnerLocked() error {
 			h.reason = apperr.Of(err).Msg
 		}
 		h.mu.Unlock()
-		h.pushStatus("")
+		// 这最后一次刷药丸也走 settle：跑到这一行时循环已经散了、h.running 已被改成 false，
+		// 别的线程随时可能合法地就地改机器状态（worker 收尾、暂停中的 SetPaused）。
+		// 直接 pushStatus 就是那两条线程同碰一张 map —— 一次读、一次写，够 runtime throw 了。
+		h.settle(func() { h.pushStatus("") })
 	}()
 	return nil
 }
@@ -384,11 +402,11 @@ func (h *Hub) SetPaused(p bool) error {
 	} else if h.runner == nil {
 		err := h.startRunnerLocked()
 		h.mu.Unlock()
-		h.pushStatus("")
+		h.postStatus("")
 		return err
 	}
 	h.mu.Unlock()
-	h.pushStatus("")
+	h.postStatus("")
 	return nil
 }
 
@@ -634,7 +652,7 @@ func (h *Hub) Apply(next config.Settings) error {
 		h.mu.Lock()
 		h.settings = next
 		h.mu.Unlock()
-		h.pushStatus("")
+		h.postStatus("")
 		return nil
 	}
 	return h.rebuild(next)
@@ -757,6 +775,7 @@ func (h *Hub) OnLost(err error) {
 func (h *Hub) worker() {
 	defer h.wg.Done()
 	defer close(h.closed)
+	defer keepTrace(h.log, "搬运线程")
 	for p := range h.queue {
 		h.settle(func() { h.machine.Load().MarkMoving(p) })
 		res, err := h.mv.Move(p)
@@ -765,7 +784,7 @@ func (h *Hub) worker() {
 			h.log.Warn("搬运没做成", "src", p, "code", string(e.Code), "msg", e.Msg, "err", e.Err)
 			h.settle(func() { h.machine.Load().MarkFailed(p, e.Msg) })
 			h.fire("download2:stuck", map[string]any{"path": p, "reason": e.Msg})
-			h.pushStatus("")
+			h.postStatus("")
 			continue
 		}
 		h.settle(func() { h.machine.Load().MarkDone(p) })
@@ -777,11 +796,31 @@ func (h *Hub) worker() {
 		if res.PendingDelete {
 			h.log.Info("副本已就位，源欠一次补删", "src", res.Src, "dst", res.Dst)
 		}
-		h.pushStatus("")
+		h.postStatus("")
+	}
+}
+
+// keepTrace 站在 goroutine 的边界上，把 panic 和栈抄进日志，再原样抛出去。
+//
+// 为什么抛而不吞：这两条线程任何一条死了，另一条也撑不起「还在监控」这句话 ——
+// 搬运线程一死队列再没人取，监听循环一死事件再也不进来，留着进程装作活着
+// 比留下一句真话的崩溃更坏。这一层要的是「下次换个死法还查得到」：
+// -H windowsgui 下 stderr 没有去处，日志是这个进程唯一留得下字的地方。
+//
+// 它管不了 runtime 的 fatal error（并发读写 map 那一类）—— 那种 throw 不经过 recover，
+// 所以循环外不许碰 Machine 这条规矩得靠 postStatus 守，不能靠这里兜。
+func keepTrace(log *slog.Logger, what string) {
+	if r := recover(); r != nil {
+		log.Error(what+"炸了", "panic", r, "stack", string(debug.Stack()))
+		panic(r)
 	}
 }
 
 // settle 把一次机器状态改动送回那条循环 goroutine。
+//
+// 就地那一支不是「反正没人碰」的免检通道：h.running 刚被改掉时，监听 goroutine 自己
+// 还有一次收尾的刷药丸在读同一张 map（真机 -race 抓到过 MarkDone 撞上 Pending）。
+// 所以进入就地执行之前先拿 mmu，把这一段交接排成一条队。
 func (h *Hub) settle(fn func()) {
 	h.mu.Lock()
 	r, running := h.runner, h.running
@@ -790,6 +829,8 @@ func (h *Hub) settle(fn func()) {
 		r.Post(fn)
 		return
 	}
+	h.mmu.Lock()
+	defer h.mmu.Unlock()
 	fn()
 }
 
@@ -844,9 +885,26 @@ func (h *Hub) Status() status {
 
 // pushStatus 刷一次药丸。reason 传空串表示「这一次没什么新话要说」，
 // 此时沿用 hub 里一直记着的那句 —— 否则每 500ms 一次的刷新会把
-// 「监听开不起来」冲成空白，界面下一拍就显示成「监控中」。
+// 「监听开不起来」冲成空白，界面下一句就显示成「监控中」。
+//
+// 只能在循环那条 goroutine 上调（OnTick / OnLost / postStatus 投过去的闭包），
+// 或者在 settle 的就地那一支里调（那时循环已经散了，由 mmu 排队）。
+// 它要问 Machine 数两个数，而 Machine 只许那一条线程碰（见文件顶上的口径）。
 func (h *Hub) pushStatus(reason string) {
 	h.setStatus(h.baseStatus(status{Reason: reason}))
+}
+
+// postStatus 是从别的 goroutine 刷药丸的唯一正确姿势：把这一次刷新投到循环上去。
+//
+// 为什么绕这一下：baseStatus → Machine.Pending() 是在 range 那张 entries map，
+// 而循环 goroutine 随时可能往同一张 map 里写（OnEvent 的 mapassign）。
+// 搬运刚做完那一次尤其准 —— 那正是「文件落地改名」的事件涌进来的时刻。
+// 两条线程同碰一张 map，轻则数错，重则 runtime 直接 throw
+// 「concurrent map read and map write」；那是 fatal error 不是 panic，
+// recover 拦不住，而 windowsgui 下 stderr 没有去处 —— 进程消失得一个字都不留，
+// 事件日志和 WER 也干干净净。真机就这么丢过一次。
+func (h *Hub) postStatus(reason string) {
+	h.settle(func() { h.pushStatus(reason) })
 }
 
 func (h *Hub) setStatus(s status) {

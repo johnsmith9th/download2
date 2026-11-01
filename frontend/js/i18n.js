@@ -9,8 +9,8 @@
 // zh 与 en 必须对等，唯一的例外是 index.html 里那份致谢清单：它写死在页面、正文永久英文、
 // 一个 key 都不进这里（理由见设计书「界面」一节）。看到那份表别顺手补进字典。
 //
-// 英文那一列是这套界面的**主要风险所在**：窗口尺寸由 Go 定（药丸 236×40、面板 360×340 DIP），
-// 而英文单词比中文长得多。改任何一个 en 值都要回 uiprobe 截图看字有没有被裁。
+// 英文那一列是这套界面的**主要风险所在**：窗口尺寸由 Go 定（药丸 266×40、面板 360×340 DIP），
+// 而英文单词比中文长得多。改任何一个 en 值都要回看渲染出来的药丸，量字有没有被裁。
 export const DICT = {
   zh: {
     "pill.startup": "启动中",
@@ -19,6 +19,7 @@ export const DICT = {
     "pill.paused": "已暂停",
     "pill.downloading": "下载中 {n}",
     "pill.moving": "在搬 {n}",
+    "pill.scanning": "识别中",
     "pill.noTarget": "还没设转移目录",
     "pill.pause": "暂停",
     "pill.resume": "继续",
@@ -26,6 +27,7 @@ export const DICT = {
     "pill.resumeTitle": "继续监控并搬运",
     "btn.config": "配置",
     "btn.quit": "退出",
+    "btn.scan": "扫一扫",
     "btn.gearOpen": "配置（打开后原地展开）",
     "btn.gearClose": "收起配置（Esc）",
 
@@ -84,6 +86,11 @@ export const DICT = {
     "toast.stuck": "没搬动：{path} {reason}",
     "toast.aborted": "下载没完成：{path}",
     "toast.secondLaunch": "已有实例在运行，那一次没多挂一颗药丸",
+    "toast.scan.opened": "已打开二维码里的链接",
+    "toast.scan.openFail": "找到了链接，但浏览器没打开",
+    "toast.scan.copied": "找到 {n} 个，已复制到剪贴板",
+    "toast.scan.clipFail": "找到 {n} 个，但剪贴板没写进去",
+    "toast.scan.none": "没找到二维码",
     "doc.stubTitle": "Download2（浏览器替身）",
   },
   en: {
@@ -93,6 +100,7 @@ export const DICT = {
     "pill.paused": "Paused",
     "pill.downloading": "Getting {n}",
     "pill.moving": "Moving {n}",
+    "pill.scanning": "Scanning",
     "pill.noTarget": "No target folder set",
     "pill.pause": "Pause",
     "pill.resume": "Resume",
@@ -100,6 +108,7 @@ export const DICT = {
     "pill.resumeTitle": "Resume watching and moving",
     "btn.config": "Config",
     "btn.quit": "Quit",
+    "btn.scan": "Scan QRCode",
     "btn.gearOpen": "Settings (opens in place)",
     "btn.gearClose": "Close settings (Esc)",
 
@@ -158,6 +167,11 @@ export const DICT = {
     "toast.stuck": "Not moved: {path} {reason}",
     "toast.aborted": "Download not finished: {path}",
     "toast.secondLaunch": "Already running; no second instance was started",
+    "toast.scan.opened": "Opened the link in your browser",
+    "toast.scan.openFail": "Found a link, but the browser didn't open",
+    "toast.scan.copied": "Copied {n} code(s) to the clipboard",
+    "toast.scan.clipFail": "Found {n} code(s), but the clipboard write failed",
+    "toast.scan.none": "No QR code found",
     "doc.stubTitle": "Download2 (browser stub)",
   },
 };

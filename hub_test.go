@@ -205,6 +205,12 @@ func TestStartWithoutTargetDoesNotWatch(t *testing.T) {
 	if !hub.isRunning() {
 		t.Error("配好转移目录之后监听仍然没起来")
 	}
+	// 状态是投到循环上才刷的（见 postStatus），读的那份快照最终一致而不是当场一致，
+	// 所以这里等它追上来 —— 和上面等 isRunning 同一条理由，-race 下这个先后真会翻。
+	settled := time.Now().Add(2 * time.Second)
+	for hub.Status().Reason != "" && time.Now().Before(settled) {
+		time.Sleep(10 * time.Millisecond)
+	}
 	if hub.Status().Reason != "" {
 		t.Errorf("已经监控了还挂着原因：%q", hub.Status().Reason)
 	}

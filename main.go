@@ -149,7 +149,7 @@ func main() {
 					return // 只是又双击了一次图标：叫到前面就够了，没有要改的、也没有要说的
 				}
 				if notice != "" {
-					hub.pushStatus(notice)
+					hub.postStatus(notice)
 					ui.oweNotice(notice)
 				}
 				// 交接必须在界面上说一句：只把配色一改，用户看到的和「旧进程被新进程顶掉了」
@@ -199,10 +199,10 @@ func main() {
 		log.Error("监控没起来，药丸会在上面说明原因", "err", err)
 	}
 	if loaded.CorruptPath != "" {
-		hub.pushStatus("设置文件读坏了，已另存为 " + filepath.Base(loaded.CorruptPath) + "，本轮用的是默认设置。")
+		hub.postStatus("设置文件读坏了，已另存为 " + filepath.Base(loaded.CorruptPath) + "，本轮用的是默认设置。")
 	}
 	if launchNotice != "" {
-		hub.pushStatus(launchNotice)
+		hub.postStatus(launchNotice)
 		ui.oweNotice(launchNotice)
 	}
 

@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   shell: $("shell"), pill: $("pill"), dot: $("dot"), label: $("label"),
   panel: $("panel"), toast: $("toast"),
-  gear: $("gear"), pause: $("pause"), quit: $("quit"),
+  gear: $("gear"), pause: $("pause"), quit: $("quit"), scan: $("scan"),
   theme: $("theme"), close: $("close"),
   target: $("target"), browse: $("browse"), open: $("open"), view: $("view"), targetHint: $("target-hint"),
   targetMenu: $("target-menu"), targetPop: $("target-pop"),
@@ -23,6 +23,9 @@ const panes = Array.from(document.querySelectorAll(".pane"));
 let st = null;          // 后端给的那份真相（settings + ui + layout）
 let expanded = false;
 let toastTimer = 0;
+// scanBusy 是「抓屏加解码还在 Go 那边跑」那一位。前端自己记而不是等后端推事件：
+// 那一次调用最久三秒，而这三秒里界面总得说得出「它在干活」，也说得出「别连点」。
+let scanBusy = false;
 
 const KB = 1024, MB = KB * 1024, GB = MB * 1024;
 function human(n) {
@@ -60,6 +63,14 @@ function renderPill(s) {
   el.label.textContent = text;
   el.pause.textContent = t(paused ? "pill.resume" : "pill.pause");
   el.pause.title = t(paused ? "pill.resumeTitle" : "pill.pauseTitle");
+  // 识别中盖在最后：#label 的作者仍然只有这一个函数，「扫一扫」那颗只是递一句话进来
+  // （口径同暂停那颗跟着状态走）。圆点也换成 busy 那一档：它本来就带那一下脉动。
+  if (scanBusy) {
+    const scanning = t("pill.scanning");
+    el.dot.dataset.s = "busy";
+    el.dot.title = scanning;
+    el.label.textContent = scanning;
+  }
 }
 
 // setVal 不动当前聚焦的那个控件：即时保存成功后要把后端那份真相写回框里（空的、
@@ -279,8 +290,12 @@ function saveState(kind, text) {
 }
 
 // showToast：卡片画在同一窗口里，所以要让 Go 把窗口往上长一截（setToast）。
-async function showToast(kind, text) {
-  if (!st?.settings.toastEnabled && kind !== "bad") return;
+//
+// force 是给「只有这一条话能告诉用户事情办完了」的那种动作用的（扫一扫）。
+// 提示条被关掉时它照旧弹：不是不尊重那个开关，而是那种时候按下去什么也不发生，
+// 用户只能猜上一次抓屏到底跑没跑。
+async function showToast(kind, text, force) {
+  if (!force && !st?.settings.toastEnabled && kind !== "bad") return;
   el.toast.dataset.k = kind;
   el.toast.querySelector(".t-text").textContent = text;
   el.toast.hidden = false;
@@ -346,6 +361,35 @@ el.pause.onclick = async () => {
   renderPill(r.data);
 };
 el.quit.onclick = () => invoke("Quit");
+
+// 扫一扫：抓屏、解码、开浏览器、写剪贴板全在 Go 那边跑（最久三秒），这里只负责
+// 「它在干活」那三秒和结果那一句。「识别中」走 renderPill 里那一位 scanBusy，
+// 不在这里手写 label：那行字有第二个作者的时候，迟早出现「后端回来了但界面还挂着识别中」。
+el.scan.onclick = async () => {
+  if (scanBusy) return;
+  const redraw = () => renderPill({ ...(st?.ui || {}), ...(st?.settings || {}), ...(st?.status || {}) });
+  scanBusy = true;
+  el.scan.disabled = true;
+  redraw();
+  let r;
+  try {
+    r = await invoke("Scan");
+  } finally {
+    scanBusy = false;
+    el.scan.disabled = false;
+    redraw();
+  }
+  if (!r.ok) { showToast("bad", r.err.msg, true); return; }
+  const d = r.data || {};
+  // busy 是 Go 发现上一次还没跑完：那一次它什么都没动，这里也不再多说一句。
+  if (d.kind === "url") {
+    showToast(d.opened ? "good" : "bad", t(d.opened ? "toast.scan.opened" : "toast.scan.openFail"), true);
+  } else if (d.kind === "clip") {
+    showToast(d.copied ? "good" : "bad", t(d.copied ? "toast.scan.copied" : "toast.scan.clipFail", { n: d.count }), true);
+  } else if (d.kind === "none") {
+    showToast("warn", t("toast.scan.none"), true);
+  }
+};
 
 el.browse.onclick = async () => {
   const r = await invoke("BrowseTarget");

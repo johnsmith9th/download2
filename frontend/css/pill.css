@@ -145,16 +145,20 @@ html[data-theme="light"] {
 .sp { flex: 1 1 auto; }
 
 /* 药丸这一行钉死不换行：按钮掉到第二行等于「退出键不见了」这种报告，
-   而 236 DIP 是窗口宽、不是内容的自然宽（#shell 用 align-items: stretch 把药丸拉满），
+   而 266 DIP 是窗口宽、不是内容的自然宽（#shell 用 align-items: stretch 把药丸拉满），
    所以放不下时它不会撑破窗口，只会折行 —— 必须在这里堵死。
    可被压缩的只有状态文字：它是这一行里唯一一句「看一眼就够」的信息。 */
 .pill .btns { display: flex; gap: 4px; flex: 0 0 auto; }
 .pill .btns button { white-space: nowrap; }
 .pill .label { min-width: 0; }
 
-/* 英文那一版比中文宽十几个像素，而药丸那 236 DIP 两种语言共用一个数。
+/* 扫一扫那颗是这一行唯一的图标按钮：svg 不给尺寸就是 300×150，
+   而 .icon 那 26 DIP 的盒子是按文字记号（◐ ✕ ▾）定的，图标得自己收进框里。 */
+.pill .btns .icon svg { width: 15px; height: 15px; display: block; margin: 0 auto; }
+
+/* 英文那一版比中文宽十几个像素，而药丸那 266 DIP 两种语言共用一个数。
    在 CSS 里给英文收紧一档节奏，而不是去改 pillW：改那个数要同时动 ui.go、devstub.js、
-   TestSizeDIP 和 probe 的图注四处，还会把中文用户那条也一起拉长。 */
+   TestDipToPhys 和这几处注释，还会把中文用户那条也一起拉长。 */
 html[lang="en"] .pill { gap: 5px; padding: 0 7px 0 9px; }
 html[lang="en"] .pill .btns { gap: 3px; }
 html[lang="en"] .pill button { padding: 4px 6px; }

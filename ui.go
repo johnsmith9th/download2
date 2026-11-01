@@ -5,6 +5,7 @@ import (
 	"math"
 	"os/exec"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -42,6 +43,9 @@ type UI struct {
 	// notice 是欠页面的另一句：某条启动参数没轮上，而命令行那边没有控制台可看。
 	// 与 handoff 同一笔账、同一个出口（TakeHandoff），因为启动那一次页面必然还没挂上监听。
 	notice string
+	// scanning 是「扫一扫正在跑」那一位。抓屏加解码要一两秒，而这一位不跟 mu 走：
+	// 它只服务一次 CAS，用来把连点变成「什么都不做」而不是「两次抓屏抢同一个剪贴板」。
+	scanning atomic.Bool
 }
 
 // Restore 按锚点把药丸放到工作区右下角。RuntimeReady 与一个定时器都会调它，
@@ -123,8 +127,12 @@ func (u *UI) TakeHandoff() Result {
 // panelH 是三个 Tab 里最高的那一栏定下的，不是凑的：面板高度由 Go 算，
 // 内容超高时面板自己滚。改它要同时改 devstub.js 的 layout 和 TestSizeDIP 的期望
 // （两处钉的是同一个数）。
+//
+// pillW 多出来的那 30 DIP 全花在「扫一扫」那颗图标按钮上（26 的盒子加 4 的间距）。
+// 少给这 30，状态文字就只剩 19 DIP —— 连「识别中」三个字都摆不下，
+// 而那三个字正是点下扫一扫之后唯一能告诉用户「它在干活」的东西。
 const (
-	pillW, pillH   = 236, 40
+	pillW, pillH   = 266, 40
 	panelW, panelH = 360, 340
 	toastH         = 52
 	stackGap       = 6 // #shell 的 flex gap：三块之间各留一条
@@ -676,7 +684,7 @@ func (u *UI) RelocateSource() Result {
 	if err != nil {
 		return errResult(err)
 	}
-	u.hub.pushStatus("")
+	u.hub.postStatus("")
 	return okResult(map[string]string{"sourceDir": dir})
 }
 

@@ -52,8 +52,8 @@ func TestToastDoesNotWiden(t *testing.T) {
 
 func TestDipToPhys(t *testing.T) {
 	// 本机实测 150% 缩放：320×260 → 480×390，DIP→物理就是这一条式子。
-	if got := dipToPhys(236, 1.5); got != 354 {
-		t.Errorf("236 DIP 在 150%% 下是 %d, 想要 354", got)
+	if got := dipToPhys(266, 1.5); got != 399 {
+		t.Errorf("266 DIP 在 150%% 下是 %d, 想要 399", got)
 	}
 	if got := dipToPhys(40, 1.0); got != 40 {
 		t.Errorf("100%% 下 40 DIP 成了 %d", got)
