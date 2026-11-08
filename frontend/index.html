@@ -161,20 +161,8 @@
         <h4>Go, linked through Wails</h4>
         <ul>
           <li>
-            <span class="line"><b>xdg</b><span class="lic">MIT</span></span>
-            <code class="url">https://github.com/adrg/xdg</code>
-          </li>
-          <li>
             <span class="line"><b>go-ole</b><span class="lic">MIT</span></span>
             <code class="url">https://github.com/go-ole/go-ole</code>
-          </li>
-          <li>
-            <span class="line"><b>go-colorable</b><span class="lic">MIT</span></span>
-            <code class="url">https://github.com/mattn/go-colorable</code>
-          </li>
-          <li>
-            <span class="line"><b>go-isatty</b><span class="lic">MIT</span></span>
-            <code class="url">https://github.com/mattn/go-isatty</code>
           </li>
         </ul>
       </section>
@@ -211,8 +199,9 @@
         spellings. The interface itself is hand-written HTML/CSS/JS with no npm packages, so there is
         nothing to name under a frontend heading. Full license texts ship as
         THIRD_PARTY_NOTICES_OF_DOWNLOAD2.TXT. That file also carries
-        github.com/coder/websocket (ISC) and github.com/godbus/dbus/v5
-        (BSD-3-Clause): Wails' module graph requires both, no byte of either lands in the Windows
+        github.com/coder/websocket (ISC), github.com/godbus/dbus/v5 (BSD-3-Clause),
+        github.com/ebitengine/purego (Apache-2.0) and golang.org/x/term (BSD-3-Clause):
+        Wails' module graph requires all four, no byte of any of them lands in the Windows
         binary. gozxing is MIT for its own Go code, and the file that license ships in carries the
         Apache-2.0 notice of the zxing sources it translates - hence the two identifiers above.</p>
     </div>
