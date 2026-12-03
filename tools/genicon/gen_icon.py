@@ -4,7 +4,7 @@
 # conic-gradient(from 210deg, #2e86c1, #16a085, #8e44ad, #2e86c1) and a white glyph
 # in the middle. Only the glyph differs - U+21AA here instead of the letter "P".
 #
-#   F:\miniconda3\envs\mis\python.exe tools\genicon\gen_icon.py
+#   python tools/genicon/gen_icon.py        (needs Pillow)
 #
 # The .rc next door points at the .ico written here, and scripts\build.ps1 compiles that into
 # the .syso `go build` links into the exe. Everything the icon is lives in this directory -

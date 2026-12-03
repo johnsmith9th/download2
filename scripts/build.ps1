@@ -178,7 +178,7 @@ if (-not (Test-Path -LiteralPath $rc) -or -not (Test-Path -LiteralPath $ico)) {
     Write-Host "Missing an icon source - the exe would carry no icon:"
     if (-not (Test-Path -LiteralPath $rc)) { Write-Host "    $rc (hand-written: restore it from git)" }
     if (-not (Test-Path -LiteralPath $ico)) {
-        Write-Host "    $ico (generated: F:\miniconda3\envs\mis\python.exe tools\genicon\gen_icon.py)"
+        Write-Host "    $ico (generated: python tools\genicon\gen_icon.py)"
     }
     exit 1
 }
