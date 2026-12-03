@@ -182,6 +182,16 @@
       </section>
 
       <section>
+        <h4>Native</h4>
+        <ul>
+          <li>
+            <span class="line"><b>zxing-cpp</b><span class="lic">Apache-2.0</span></span>
+            <code class="url">https://github.com/zxing-cpp/zxing-cpp</code>
+          </li>
+        </ul>
+      </section>
+
+      <section>
         <h4>Runtime</h4>
         <ul>
           <li>
@@ -203,7 +213,9 @@
         github.com/ebitengine/purego (Apache-2.0) and golang.org/x/term (BSD-3-Clause):
         Wails' module graph requires all four, no byte of any of them lands in the Windows
         binary. gozxing is MIT for its own Go code, and the file that license ships in carries the
-        Apache-2.0 notice of the zxing sources it translates - hence the two identifiers above.</p>
+        Apache-2.0 notice of the zxing sources it translates - hence the two identifiers above.
+        zxing-cpp is the native QR reader and is only in the binary when it was built with
+        -tags zxingcpp (scripts\build.ps1 -Zxing); it is linked statically, so no DLL ships with it.</p>
     </div>
   </section>
 

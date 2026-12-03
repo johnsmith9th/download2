@@ -2,6 +2,7 @@
 build/bin/
 dist/
 *.exe
+external/zxing-build/
 
 # 运行/调试日志
 *_log.txt

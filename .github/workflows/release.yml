@@ -22,6 +22,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # .gitmodules 里是 SSH 地址（本机只有 SSH 走得动），runner 上没有对应的 key，
+      # 所以这一条把 git@github.com: 临时改写成 HTTPS 再拉。-c 只影响这条命令，
+      # 而 git 会把它的配置传给子进程，submodule 那一次 clone 也走 HTTPS。
+      - name: Fetch zxing-cpp submodule
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -c url."https://github.com/".insteadOf="git@github.com:" \
+            submodule update --init --depth 1 external/zxing-cpp
+          git -C external/zxing-cpp describe --tags
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
@@ -38,8 +49,9 @@ jobs:
         run: |
           # 不用 `gofmt -l .`：它会走进 vendor/，而上游那些包本来就不带 gofmt 干净（本机实测列出 90 多个
           # vendor 文件），CI 里的 vendor 还是现 go mod vendor 出来的 —— 卡在这只会假红。
+          # external/ 同理：那是 zxing-cpp 的上游树，不由本仓库定风格。
           $files = (Get-ChildItem -Recurse -File -Filter *.go |
-                    Where-Object { $_.FullName -notmatch '[\\/]vendor[\\/]' }).FullName
+                    Where-Object { $_.FullName -notmatch '[\\/](vendor|external)[\\/]' }).FullName
           $bad = gofmt -l $files
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if ($bad) {
@@ -48,6 +60,13 @@ jobs:
             exit 1
           }
           Write-Host "gofmt clean ($($files.Count) files)."
+
+      # 原生 QR 库先编出来：runner 自带 CMake / Ninja / MinGW GCC（版本随镜像走），所以这里
+      # 不需要额外装东西。不进 actions/cache —— 编一次约 1 分钟，而缓存下来的 .a 一旦对不上
+      # 当次镜像的 GCC，链接就在 C++ ABI 符号上断掉，那种红比多花 60 秒难查得多。
+      - name: Build zxing-cpp
+        shell: pwsh
+        run: .\scripts\build-zxing.ps1
 
       - name: Vet and test
         shell: pwsh
@@ -58,6 +77,16 @@ jobs:
           # 四个包并发抢 CPU 时 watch 会吊到 10 分钟超时被杀（本机实测 FAIL 602s），
           # 串起来跑全套 39s 六包全绿。窗口 runner 是 4 核，正好撞上同一条。
           go test ./... -count=1 -p 1 -timeout 20m
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # 出货的那个构建带 zxingcpp，上面那趟不带 —— 只跑不带标签的那套，等于没测真正发出去的配置。
+      # 这里只跑根包：native 用例（照片码必须被原生库解开）都在根包，internal/* 那几包跟标签无关。
+      - name: Test with the native reader
+        shell: pwsh
+        run: |
+          go vet -tags zxingcpp ./...
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test -tags zxingcpp ./ -count=1 -timeout 20m
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Race check
@@ -84,10 +113,12 @@ jobs:
           "value=$v" >> $env:GITHUB_OUTPUT
 
       # 走仓库里那唯一一条构建入口，不在这里另抄一份 go build ——
-      # 抄一份就等于允许 CI 和本地编出两种东西。
+      # 抄一份就等于允许 CI 和本地编出两种东西。-Zxing 会把原生库静态链进来，
+      # 编完顺带跑 scripts\check-imports.ps1：exe 里出现任何非系统 DLL 依赖就该当场红，
+      # 而不是等用户拿到包点开才发现少一个 dll。
       - name: Build
         shell: pwsh
-        run: .\scripts\build.ps1 -Version "${{ steps.ver.outputs.value }}"
+        run: .\scripts\build.ps1 -Zxing -Version "${{ steps.ver.outputs.value }}"
 
       - name: Package
         id: pack
@@ -134,6 +165,8 @@ jobs:
           下载 \`$STAMP.zip\`，解压后双击 \`download2.exe\`。
 
           **要跑的机器上得有 WebView2 Runtime**（Win10/11 一般自带，Edge 里也带着）。这个包**不随带 WebView2 DLL**，缺了它窗口只给你一页白屏错误。
+
+          「扫一扫」的原生识别库（zxing-cpp）是**静态链进 exe** 的 —— 不用另外放任何 dll，只要系统有 UCRT（Win10/11 自带）。
 
           首次运行大概率被应用控制或 SmartScreen 拦一下 —— 那是策略不是 bug，放行这个哈希就行：
 
