@@ -167,6 +167,7 @@ func (u *UI) Scan() Result {
 	}
 
 	// 只记判决和耗时，不记译出来的文本：屏幕上那串东西可能是 token。
-	u.log.Info("扫一扫", "kind", kind, "count", res.Count, "ms", time.Since(started).Milliseconds())
+	// zxing 这一位是「这一版二进制有没有链上原生库」，排查解不动时先看它。
+	u.log.Info("扫一扫", "kind", kind, "count", res.Count, "ms", time.Since(started).Milliseconds(), "zxing", zxingReady())
 	return okResult(res)
 }

@@ -137,7 +137,20 @@ func classifyQRs(texts []string) (kind, urlText, clipText string) {
 	}
 }
 
-// decodeQRs 把灰度图里解得动的二维码都解出来，最多 scanMaxPasses 个。
+// decodeQRs 先问 zxing-cpp（编进来才问），它一个都没捞到再走 gozxing 那条老路。
+//
+// 为什么留着老路：原生库要 cgo 才编得动，标签关着的构建里它根本不存在；开着标签时
+// 万一某帧原生解不动，老路至少还是今天这个水平。
+func decodeQRs(img *image.Gray) []qrHit {
+	if zxingReady() {
+		if hits := decodeQRsNative(img); len(hits) > 0 {
+			return hits
+		}
+	}
+	return decodeQRsGozxing(img)
+}
+
+// decodeQRsGozxing 把灰度图里解得动的二维码都解出来，最多 scanMaxPasses 个。
 //
 // 它只动副本：传进来的那张是抓屏的原图，调用方以后还要拿它做别的事。
 //
@@ -147,7 +160,7 @@ func classifyQRs(texts []string) (kind, urlText, clipText string) {
 //
 // 第一趟什么都没数到，才进救援趟（见 scanRescueScale 那段）。这一趟只在失败路径上花钱，
 // 所以「最久三秒」那句对外承诺没动：屏幕上本来就没错的码时，多出来的是放大加四格解码。
-func decodeQRs(img *image.Gray) []qrHit {
+func decodeQRsGozxing(img *image.Gray) []qrHit {
 	deadline := time.Now().Add(scanBudget)
 	hits := countQRs(img, deadline)
 	if len(hits) > 0 || !scanRescueEnable || time.Now().After(deadline) {
