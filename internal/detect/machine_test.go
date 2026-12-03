@@ -804,7 +804,7 @@ func TestRenameVetoExpiresAndIsCapped(t *testing.T) {
 		// 改名对的两条事件本该同批到达（上一条用例就是那样）；被一整个文件夹的拷贝
 		// 卡住时才会隔开发。隔过 renameVetoWindow 再到的右半边，我们不再认它。
 		// 这一条断言的是「作废之后按常规重新判」，也就是会被搬走 ——
-		// 那是这条窗口的代价，写进 README 的未验清单，不在这里粉饰。
+		// 那是这条窗口的代价，不在这里粉饰。
 		h.tickN(int(renameVetoWindow/tickEvery) + 1)
 		h.arrive(renamed)
 		h.wantState(renamed, StateWatching)

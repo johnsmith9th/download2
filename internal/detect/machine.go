@@ -370,7 +370,7 @@ func (m *Machine) noteRenameFrom(p string, now time.Time) {
 // 一条记录被用掉之后不划掉：一次重命名之后紧跟着的可能还有第二次（用户连着改，
 // 或者一批文件一起改），留着下次照样能认。过期由 renameVetoWindow 管，
 // 上限由 renameVetoCap 管，两个都在 Tick 里顺手做，不需要别的清理入口。
-// 代价写进 README：编号读不到（exFAT）时只剩 size + mtime 两个数，
+// 代价：编号读不到（exFAT）时只剩 size + mtime 两个数，
 // 一次「和某个刚改名的文件分毫不差的新下载」会被漏掉。
 func (m *Machine) matchesRenamed(s Sample) bool {
 	for _, r := range m.renamedAway {
