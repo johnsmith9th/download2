@@ -25,13 +25,15 @@ jobs:
       # .gitmodules 里是 SSH 地址（本机只有 SSH 走得动），runner 上没有对应的 key，
       # 所以这一条把 git@github.com: 临时改写成 HTTPS 再拉。-c 只影响这条命令，
       # 而 git 会把它的配置传给子进程，submodule 那一次 clone 也走 HTTPS。
+      # 打的是钉住的 commit，不是 `describe --tags`：--depth 1 不带 tag 对象，那句话在
+      # runner 上只会 "No tags can describe"（CI 实测）。
       - name: Fetch zxing-cpp submodule
         shell: bash
         run: |
           set -euo pipefail
           git -c url."https://github.com/".insteadOf="git@github.com:" \
             submodule update --init --depth 1 external/zxing-cpp
-          git -C external/zxing-cpp describe --tags
+          git -C external/zxing-cpp log -1 --format='zxing-cpp %h %s'
 
       - name: Set up Go
         uses: actions/setup-go@v5
