@@ -69,7 +69,7 @@ if ($bad) {
 
 if ($ExpectNative) {
     # cgo + the static C++ runtime always pulls the UCRT shims in; a kernel32-only exe is the
-    # stub build wearing a -Zxing flag.
+    # stub build that -NoZxing produces, so this is what catches a tag silently falling back.
     if (-not ($dlls | Where-Object { $_ -match '^api-ms-win-crt-heap' })) {
         Write-Host "-ExpectNative, but no UCRT imports: the native zxing-cpp reader is not linked in."
         exit 1

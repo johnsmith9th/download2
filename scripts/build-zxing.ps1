@@ -1,6 +1,6 @@
 <#
     Builds zxing-cpp as a static library for the `zxingcpp` Go build tag
-    (scripts\build.ps1 -Zxing calls this first; CI does the same before it builds).
+    (scripts\build.ps1 calls this by default; CI does the same before it builds).
 
     WHY A SUBMODULE AND A LOCAL BUILD INSTEAD OF A PACKAGED LIBRARY: there is no vcpkg port
     for zxing-cpp, and a prebuilt .a would have to match this machine's GCC minor version or
@@ -55,7 +55,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $src "CMakeLists.txt"))) {
 foreach ($tool in "cmake", "ninja", "g++") {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
         Write-Host "No '$tool' on PATH. The native QR library needs a MinGW-w64 / CMake / Ninja toolchain."
-        Write-Host "Skip this path by building without -Zxing."
+        Write-Host "Skip this path by building with scripts\build.ps1 -NoZxing."
         exit 1
     }
 }

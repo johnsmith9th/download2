@@ -115,12 +115,12 @@ jobs:
           "value=$v" >> $env:GITHUB_OUTPUT
 
       # 走仓库里那唯一一条构建入口，不在这里另抄一份 go build ——
-      # 抄一份就等于允许 CI 和本地编出两种东西。-Zxing 会把原生库静态链进来，
-      # 编完顺带跑 scripts\check-imports.ps1：exe 里出现任何非系统 DLL 依赖就该当场红，
+      # 抄一份就等于允许 CI 和本地编出两种东西。默认构建就把原生库静态链进来（-NoZxing 才不带，
+      # 出货不可能走那条），编完顺带跑 scripts\check-imports.ps1：exe 里出现任何非系统 DLL 依赖就该当场红，
       # 而不是等用户拿到包点开才发现少一个 dll。
       - name: Build
         shell: pwsh
-        run: .\scripts\build.ps1 -Zxing -Version "${{ steps.ver.outputs.value }}"
+        run: .\scripts\build.ps1 -Version "${{ steps.ver.outputs.value }}"
 
       - name: Package
         id: pack

@@ -18,14 +18,15 @@
         powershell -ExecutionPolicy Bypass -File scripts\build.ps1
         powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Clean
         powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Version 0.2.0
-        powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Zxing
+        powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -NoZxing
 
-    -Zxing builds the static zxing-cpp reader first and links it in (build tag zxingcpp). The
-    release ships this variant: a photographed QR code on screen is what it is for, and the
-    pure-Go reader cannot decode one. It needs the pinned checkout before it can run:
+    The default links the static zxing-cpp reader in (build tag zxingcpp) - that is the variant the
+    release ships, because a photographed QR code on screen is what the feature is for and nothing
+    pure-Go decodes one. It needs the pinned checkout, plus MinGW-w64 / CMake / Ninja:
         git submodule update --init --depth 1 external/zxing-cpp
-    Without a MinGW/CMake/Ninja toolchain the build still succeeds, but 扫一扫 then says it has
-    no reader: the pure-Go fallback is gone, because it decoded no photographed code at all.
+    -NoZxing is the escape hatch for a machine without that toolchain. Its scan says plainly that
+    the build carries no reader; it does not report "no code on screen", and there is no pure-Go
+    fallback left to fall back to.
 
     -Version stamps main.appVersion with the release tag. Without it the exe carries whatever
     literal is in main.go, so a CI build of tag v0.2.0 would announce itself as 0.1.0 in the
@@ -42,7 +43,7 @@
 
 param(
     [switch]$Clean,
-    [switch]$Zxing,
+    [switch]$NoZxing,
     [string]$Version = ""
 )
 
@@ -52,15 +53,16 @@ Set-Location $root
 
 $exe = Join-Path $root "build\bin\download2.exe"
 
-# -Zxing links the native zxing-cpp reader (see scripts\build-zxing.ps1). Two things are
-# checked up front instead of being left to fail later or, worse, to pass quietly:
+# The default links the native zxing-cpp reader in (see scripts\build-zxing.ps1); -NoZxing opts out.
+# Two things are checked up front instead of being left to fail later or, worse, to pass quietly:
 # CGO_ENABLED=0 would make the build tag resolve to the stub package, so the exe would claim
-# to be a zxing build while carrying pure-Go decoding only; and a missing MinGW toolchain
-# would only show up as a linker error after the icon work is already done.
+# to be a zxing build while carrying no reader at all; and a missing MinGW toolchain would only
+# show up as a linker error after the icon work is already done.
 $tags = "production"
-if ($Zxing) {
+if (-not $NoZxing) {
     if ($env:CGO_ENABLED -eq "0") {
-        Write-Host "-Zxing needs cgo, but CGO_ENABLED=0 is set: the tag would fall back to the stub."
+        Write-Host "The default build needs cgo, but CGO_ENABLED=0 is set: the tag would fall back to the stub."
+        Write-Host "Unset it for this command, or build with -NoZxing to ship an exe with no reader."
         exit 1
     }
     & powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "build-zxing.ps1")
@@ -234,11 +236,11 @@ if ($rc -ne 0) {
     exit $rc
 }
 
-# A -Zxing build only earns its name if the exe still loads nothing but system DLLs: the C++
+# The reader-bearing build only earns its name if the exe still loads nothing but system DLLs: the C++
 # runtime sneaking back in as libstdc++-6.dll would turn a single-file release into a folder of
 # MinGW DLLs. check-imports.ps1 also insists the native reader is in there at all, which is what
 # a silently falling-back-to-stub build would not be.
-if ($Zxing) {
+if (-not $NoZxing) {
     & powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "check-imports.ps1") -Exe $exe -ExpectNative
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }

@@ -566,9 +566,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 --------------------------------------------------------------------------------
   Component     : zxing-cpp v3.2.1 C++ core, built as the static library libZXing.a
   License       : Apache-2.0 - full text below
-  Linked        : yes - windows/amd64, and only for a build with `-tags zxingcpp`
-                  (scripts\build.ps1 -Zxing). A build without the tag ships no
-                  native code from this component at all.
+  Linked        : yes - windows/amd64, in the default build (it carries the Go tag
+                  `-tags zxingcpp`, see scripts\build.ps1). Only `-NoZxing` drops the
+                  native reader, and such a build ships no code from this component.
   Upstream      : https://github.com/zxing-cpp/zxing-cpp
   Source        : external/zxing-cpp/LICENSE, the git submodule pinned at tag v3.2.1
 

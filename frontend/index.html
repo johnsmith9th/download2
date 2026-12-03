@@ -194,9 +194,10 @@
         github.com/coder/websocket (ISC), github.com/godbus/dbus/v5 (BSD-3-Clause),
         github.com/ebitengine/purego (Apache-2.0) and golang.org/x/term (BSD-3-Clause):
         Wails' module graph requires all four, no byte of any of them lands in the Windows
-        binary. zxing-cpp is the native QR reader and is only in the binary when it was built with
-        -tags zxingcpp (scripts\build.ps1 -Zxing); it is linked statically, so no DLL ships with it.
-        Without that tag the scan reports that it cannot read codes rather than staying quiet.</p>
+        binary. zxing-cpp is the native QR reader and is in the default build (it carries the
+        -tags zxingcpp Go tag; scripts\build.ps1 -NoZxing omits the reader). It is linked statically,
+        so no DLL ships with it. Without it the scan reports that it cannot read codes rather than
+        staying quiet.</p>
     </div>
   </section>
 

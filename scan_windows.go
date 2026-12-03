@@ -144,7 +144,7 @@ func (u *UI) Scan() Result {
 	hits, err := decodeQRs(img)
 	if err != nil {
 		// 「这个版本没有识别能力」和「屏幕上没码」得分开说：后者重按一次也许就有，
-		// 前者按一万次也一样 —— 它只在自建时漏了 -Zxing 才出现。
+		// 前者按一万次也一样 —— 它只出现在自建时加了 -NoZxing 的那份二进制里。
 		u.log.Error("扫一扫解码", "err", err, "zxing", zxingReady())
 		return errResult(apperr.Wrap(apperr.EScanFailed, "这个版本没带二维码识别库，扫描用不了。", err))
 	}

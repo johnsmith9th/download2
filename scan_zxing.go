@@ -12,7 +12,7 @@ import (
 // 所以也不必动传进来的那张图（抓屏原图后面还有用）。
 //
 // 传回的 error 只有一种来路：这个二进制没链上原生库（zxingscan.ErrNoNative）。
-// 纯 Go 的老引擎已经删了 —— 照片级糊码它一个都捞不到，留着只会让没开 -Zxing 的
+// 纯 Go 的老引擎已经删了 —— 照片级糊码它一个都捞不到，留着只会让 -NoZxing 的
 // 自建版本看起来「扫描正常、只是没码」。
 func decodeQRs(img *image.Gray) ([]qrHit, error) {
 	b := img.Bounds()
