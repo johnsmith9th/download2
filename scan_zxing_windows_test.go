@@ -26,7 +26,7 @@ func TestZxingDecodesLiveScreen(t *testing.T) {
 		t.Fatalf("抓屏失败: %v", err)
 	}
 	started := time.Now()
-	hits, err := zxingscan.Read(img, zxingscan.Options{MaxHits: scanMaxPasses, Denoise: true})
+	hits, err := zxingscan.Read(img, zxingscan.Options{MaxHits: scanMaxHits, Denoise: true})
 	if err != nil {
 		t.Fatalf("原生解码失败: %v", err)
 	}

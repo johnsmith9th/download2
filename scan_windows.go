@@ -81,8 +81,7 @@ func captureVirtualDesktop() (*image.Gray, error) {
 
 // grayFromBGRA 把 DIB 里的小端 BGRA 收成灰度。
 //
-// 亮度公式跟 gozxing 自己的 GoImageLuminanceSource 一致（r+2g+b)/4：
-// 二值化只看相对高低，用哪一档权重都不改结果，而这一档省掉了乘法。
+// 亮度取 (r+2g+b)/4：二值化只看相对高低，权重用哪一档都不改结果，而这一档省掉了乘法。
 //
 // 顺带查一次「画面是死的」：整屏逐像素同一个值时不当成「没找到二维码」，
 // 当成抓屏没拿到东西 —— 锁屏与某些 RDP 会话给的就是一张纯色，
@@ -142,8 +141,15 @@ func (u *UI) Scan() Result {
 		return errResult(apperr.Wrap(apperr.EScanFailed, "抓不到屏幕，扫一扫没法开始。", err))
 	}
 
+	hits, err := decodeQRs(img)
+	if err != nil {
+		// 「这个版本没有识别能力」和「屏幕上没码」得分开说：后者重按一次也许就有，
+		// 前者按一万次也一样 —— 它只在自建时漏了 -Zxing 才出现。
+		u.log.Error("扫一扫解码", "err", err, "zxing", zxingReady())
+		return errResult(apperr.Wrap(apperr.EScanFailed, "这个版本没带二维码识别库，扫描用不了。", err))
+	}
 	var texts []string
-	for _, hit := range decodeQRs(img) {
+	for _, hit := range hits {
 		texts = append(texts, hit.text)
 	}
 	kind, link, clip := classifyQRs(texts)

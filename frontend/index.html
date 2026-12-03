@@ -147,10 +147,6 @@
             <code class="url">https://github.com/fsnotify/fsnotify</code>
           </li>
           <li>
-            <span class="line"><b>gozxing</b><span class="lic">MIT + Apache-2.0</span></span>
-            <code class="url">https://github.com/makiuchi-d/gozxing</code>
-          </li>
-          <li>
             <span class="line"><b>golang.org/x/sys</b><span class="lic">BSD-3-Clause</span></span>
             <code class="url">https://pkg.go.dev/golang.org/x/sys</code>
           </li>
@@ -163,20 +159,6 @@
           <li>
             <span class="line"><b>go-ole</b><span class="lic">MIT</span></span>
             <code class="url">https://github.com/go-ole/go-ole</code>
-          </li>
-        </ul>
-      </section>
-
-      <section>
-        <h4>Go, linked through gozxing</h4>
-        <ul>
-          <li>
-            <span class="line"><b>golang.org/x/text</b><span class="lic">BSD-3-Clause</span></span>
-            <code class="url">https://pkg.go.dev/golang.org/x/text</code>
-          </li>
-          <li>
-            <span class="line"><b>golang.org/x/xerrors</b><span class="lic">BSD-3-Clause</span></span>
-            <code class="url">https://pkg.go.dev/golang.org/x/xerrors</code>
           </li>
         </ul>
       </section>
@@ -212,10 +194,9 @@
         github.com/coder/websocket (ISC), github.com/godbus/dbus/v5 (BSD-3-Clause),
         github.com/ebitengine/purego (Apache-2.0) and golang.org/x/term (BSD-3-Clause):
         Wails' module graph requires all four, no byte of any of them lands in the Windows
-        binary. gozxing is MIT for its own Go code, and the file that license ships in carries the
-        Apache-2.0 notice of the zxing sources it translates - hence the two identifiers above.
-        zxing-cpp is the native QR reader and is only in the binary when it was built with
-        -tags zxingcpp (scripts\build.ps1 -Zxing); it is linked statically, so no DLL ships with it.</p>
+        binary. zxing-cpp is the native QR reader and is only in the binary when it was built with
+        -tags zxingcpp (scripts\build.ps1 -Zxing); it is linked statically, so no DLL ships with it.
+        Without that tag the scan reports that it cannot read codes rather than staying quiet.</p>
     </div>
   </section>
 
