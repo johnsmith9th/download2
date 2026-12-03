@@ -87,9 +87,6 @@ import (
 // Available 报告这个二进制是不是真链接上了 zxing-cpp。
 func Available() bool { return true }
 
-// Version 是链进来的 zxing-cpp 版本号，只进日志。
-func Version() string { return C.GoString(C.ZXing_Version()) }
-
 // Read 解一张灰度图里的二维码。整帧只走一次原生调用，Go 的像素指针不出这次调用。
 func Read(img *image.Gray, opts Options) ([]Hit, error) {
 	if img == nil || opts.MaxHits <= 0 {
