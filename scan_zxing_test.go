@@ -10,14 +10,11 @@ import (
 	"time"
 
 	"download2/internal/zxingscan"
-
-	"github.com/makiuchi-d/gozxing"
-	"github.com/makiuchi-d/gozxing/qrcode"
 )
 
 // 这一族测的是「照片级糊码」：屏幕上的发票码是斜着拍下来的，带透视、糊、噪点。
-// gozxing 的 1:1:3:1:1 复核在这种图上一个都捞不到，zxing-cpp 一次就解出来。
-// 图是当场合成的，所以测试里没有真发票，也没有会泄密的像素。
+// 纯 Go 那套 1:1:3:1:1 复核在这种图上一个都捞不到（正因如此才换的原生库），
+// zxing-cpp 一次就解出来。图是当场合成的，所以测试里没有真发票，也没有会泄密的像素。
 const (
 	zxTestText  = "https://scan-selftest.example/h5/?p=0123456789ABCDEF&v=01&type=jyewm&s=DEADBEEF"
 	zxTestW     = 260
@@ -46,22 +43,14 @@ func hardQR(t *testing.T) (*image.Gray, string) {
 	return dst, zxTestText
 }
 
-// TestGozxingMissesPhotographedCode 是这个 PR 的理由：老引擎在这颗码上就是零收获。
-func TestGozxingMissesPhotographedCode(t *testing.T) {
-	img, _ := hardQR(t)
-	if got := decodeQRsGozxing(img); len(got) != 0 {
-		t.Fatalf("gozxing 捞到 %d 个：合成图不够像照片，测不出差别", len(got))
-	}
-}
-
-// TestZxingReadsPhotographedCode 证明 cgo 这条路真的把那颗码读出来了。
+// TestZxingReadsPhotographedCode 是这个改动的理由本身：照片态的码，原生库一次就解出来。
 func TestZxingReadsPhotographedCode(t *testing.T) {
 	if !zxingscan.Available() {
 		t.Skip("没开 zxingcpp 标签，原生库没链进来")
 	}
 	img, want := hardQR(t)
 	started := time.Now()
-	hits, err := zxingscan.Read(img, zxingscan.Options{MaxHits: scanMaxPasses, Denoise: true})
+	hits, err := zxingscan.Read(img, zxingscan.Options{MaxHits: scanMaxHits, Denoise: true})
 	if err != nil {
 		t.Fatalf("原生解码失败: %v", err)
 	}
@@ -71,13 +60,16 @@ func TestZxingReadsPhotographedCode(t *testing.T) {
 	t.Logf("zxing-cpp 解 %dx%d 用了 %dms", zxTestW, zxTestH, time.Since(started).Milliseconds())
 }
 
-// TestDecodeQRsUsesZxingFirst 测的是接线：同一张图，整条管线现在该报 1 个。
-func TestDecodeQRsUsesZxingFirst(t *testing.T) {
+// TestDecodeQRsUsesNativeReader 测的是接线：同一张图，整条管线现在该报 1 个。
+func TestDecodeQRsUsesNativeReader(t *testing.T) {
 	if !zxingscan.Available() {
 		t.Skip("没开 zxingcpp 标签，原生库没链进来")
 	}
 	img, want := hardQR(t)
-	hits := decodeQRs(img)
+	hits, err := decodeQRs(img)
+	if err != nil {
+		t.Fatalf("管线报错: %v", err)
+	}
 	if len(hits) != 1 || hits[0].text != want {
 		t.Fatalf("decodeQRs 给出 %d 个 %q，要 1 个", len(hits), hitTextsQR(hits))
 	}
@@ -94,7 +86,7 @@ func TestZxingReadsLocalProbeFrame(t *testing.T) {
 	}
 	img := loadGray(t, src)
 	started := time.Now()
-	hits, err := zxingscan.Read(img, zxingscan.Options{MaxHits: scanMaxPasses, Denoise: true})
+	hits, err := zxingscan.Read(img, zxingscan.Options{MaxHits: scanMaxHits, Denoise: true})
 	if err != nil {
 		t.Fatalf("原生解码失败: %v", err)
 	}
@@ -118,33 +110,6 @@ func hitTextsQR(hits []qrHit) []string {
 		out = append(out, h.text)
 	}
 	return out
-}
-
-// qrGray 用 gozxing 自带的编码器排一颗码，返回图和模块数。
-func qrGray(t *testing.T, text string, side int) (*image.Gray, int) {
-	t.Helper()
-	mx, err := qrcode.NewQRCodeWriter().Encode(text, gozxing.BarcodeFormat_QR_CODE, 0, 0, nil)
-	if err != nil {
-		t.Fatalf("排码失败: %v", err)
-	}
-	mw, mh := mx.GetWidth(), mx.GetHeight()
-	img := image.NewGray(image.Rect(0, 0, (mw+2*zxQuietZone)*side, (mh+2*zxQuietZone)*side))
-	for y := range img.Pix {
-		img.Pix[y] = 255
-	}
-	for y := 0; y < mh; y++ {
-		for x := 0; x < mw; x++ {
-			if !mx.Get(x, y) {
-				continue
-			}
-			for dy := 0; dy < side; dy++ {
-				for dx := 0; dx < side; dx++ {
-					img.Pix[img.PixOffset((x+zxQuietZone)*side+dx, (y+zxQuietZone)*side+dy)] = 0
-				}
-			}
-		}
-	}
-	return img, mw
 }
 
 // warpToQuad 把 src 铺进 dst 上的四边形：每个目标像素反算回 src 再双线性取值。

@@ -47,8 +47,8 @@ func TestGrayFromBGRARefusesASolidFrame(t *testing.T) {
 	}
 }
 
-// 灰度这一档不用准，只要单调：二值化看的是相对高低。公式跟 gozxing 自己那份一致 ——
-// 绿占两位，红与蓝各一位，所以纯红与纯蓝在这里同为 63。
+// 灰度这一档不用准，只要单调：二值化看的是相对高低。收的是 1:2:1（绿占两位），
+// 所以纯红与纯蓝在这里同为 63 —— 换成 ITU-R 那套权重就会把这两个拆开，那是个行为改动。
 func TestGrayFromBGRWeightsGreenDouble(t *testing.T) {
 	frame := []byte{
 		0, 0, 255, 255, // 纯红（BGRA：第三个字节才是 R）

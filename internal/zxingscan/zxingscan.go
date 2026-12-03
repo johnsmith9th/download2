@@ -1,10 +1,16 @@
 // Package zxingscan 是 zxing-cpp 的 cgo 门面：编到库就用它，编不到就说「不可用」。
 //
 // 为什么要单独一个包：cgo 要头文件和静态库，主包直接依赖的话，没装 MinGW/CMake 的人
-// 连 go build 都跑不起来。拆出来以后，标签关着拿到的是 read_stub.go 的空实现。
+// 连 go build 都跑不起来。拆出来以后，标签关着拿到的是 read_stub.go 的 ErrNoNative。
 package zxingscan
 
-import "image"
+import (
+	"errors"
+	"image"
+)
+
+// ErrNoNative 表示这个二进制里没有 zxing-cpp（构建时没开 zxingcpp 标签，或 CGO_ENABLED=0）。
+var ErrNoNative = errors.New("zxingscan: 原生库未链接，需要 -tags zxingcpp 构建")
 
 // Hit 是一个解出来的码：内容 + 四角的外接框（像素，含头去尾）。
 type Hit struct {

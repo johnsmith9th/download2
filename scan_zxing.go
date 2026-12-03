@@ -6,15 +6,19 @@ import (
 	"download2/internal/zxingscan"
 )
 
-// decodeQRsNative 走 zxing-cpp：一次调用就能拿回多个码，所以不需要「解一个抹一个」。
+// decodeQRs 把一帧里解得动的二维码都交出来，最多 scanMaxHits 个。
 //
-// 原生调用的错误只当「这一帧没解出来」：紧接着还有 gozxing 那条路，用户看到的
-// 行为不会比今天差，而一次点按也不值得为它升级成一次故障。
-func decodeQRsNative(img *image.Gray) []qrHit {
+// 一次原生调用就够：zxing-cpp 自己会在一趟里返回多个码，不必「解一个抹一个」，
+// 所以也不必动传进来的那张图（抓屏原图后面还有用）。
+//
+// 传回的 error 只有一种来路：这个二进制没链上原生库（zxingscan.ErrNoNative）。
+// 纯 Go 的老引擎已经删了 —— 照片级糊码它一个都捞不到，留着只会让没开 -Zxing 的
+// 自建版本看起来「扫描正常、只是没码」。
+func decodeQRs(img *image.Gray) ([]qrHit, error) {
 	b := img.Bounds()
-	hits, err := zxingscan.Read(img, zxingscan.Options{MaxHits: scanMaxPasses, Denoise: true})
+	hits, err := zxingscan.Read(img, zxingscan.Options{MaxHits: scanMaxHits, Denoise: true})
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	var out []qrHit
 	for _, h := range hits {
@@ -24,11 +28,11 @@ func decodeQRsNative(img *image.Gray) []qrHit {
 		}
 		hit := qrHit{text: box.Text, x0: box.X0, y0: box.Y0, x1: box.X1, y1: box.Y1}
 		if overlapsAny(out, hit) {
-			continue
+			continue // 同一颗码被报了两遍：框压在一起就是它
 		}
 		out = append(out, hit)
 	}
-	return out
+	return out, nil
 }
 
 // zxingReady 只进日志：同一句判决，得能看出是哪一个引擎给的。

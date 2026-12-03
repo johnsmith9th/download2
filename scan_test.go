@@ -95,17 +95,6 @@ func TestOverlapsAny(t *testing.T) {
 	}
 }
 
-func TestMaskPaintsOnlyTheBox(t *testing.T) {
-	img := imageGraySolid(40, 40, 0)
-	mask(img, qrHit{x0: 10, y0: 10, x1: 20, y1: 20}, 255)
-	if img.Pix[img.PixOffset(15, 15)] != 255 {
-		t.Error("框里没被抹掉：下一轮还会解出同一个码")
-	}
-	if img.Pix[img.PixOffset(9, 15)] != 0 || img.Pix[img.PixOffset(20, 20)] != 0 {
-		t.Error("抹到框外面去了：旁边的码会被一起抹掉")
-	}
-}
-
 // 扫一扫的那几句中文是前端字典里的，不经过 Go，所以 Go 侧唯一能钉的是「两行装不装得下」。
 // 这里直接读那份 JS：抄一份字符串进测试只会钉住抄件，字典改了测试还绿着。
 func TestScanToastCopyFitsTheToast(t *testing.T) {

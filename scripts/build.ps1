@@ -24,8 +24,8 @@
     release ships this variant: a photographed QR code on screen is what it is for, and the
     pure-Go reader cannot decode one. It needs the pinned checkout before it can run:
         git submodule update --init --depth 1 external/zxing-cpp
-    Without a MinGW/CMake/Ninja toolchain, leave it off - the scanner then keeps using gozxing
-    only, which is the behaviour of every earlier build.
+    Without a MinGW/CMake/Ninja toolchain the build still succeeds, but 扫一扫 then says it has
+    no reader: the pure-Go fallback is gone, because it decoded no photographed code at all.
 
     -Version stamps main.appVersion with the release tag. Without it the exe carries whatever
     literal is in main.go, so a CI build of tag v0.2.0 would announce itself as 0.1.0 in the
