@@ -1,5 +1,5 @@
 ﻿================================================================================
-Download2 v0.1.0 - THIRD-PARTY COMPONENT NOTICES
+Download2 v0.2.0 - THIRD-PARTY COMPONENT NOTICES
 ================================================================================
 
 Hand-maintained file. Add a section here when vendor/modules.txt gains a module,
